@@ -148,6 +148,17 @@ namespace KeyLoop.Core
                 }
 
                 // çakışmalar
+                var officialDup = new HashSet<int>();
+                if (doc.IsGl7)
+                {
+                    var offTxt = ((Gl7Source)doc.Source).OfficialFor(apk, modeId);
+                    if (offTxt != null)
+                    {
+                        var od = TvmDocument.FromText("<Item ApkName=\"x\"><KeyMapMode ModeID=\"1\" Name=\"r\">" + offTxt + "</KeyMapMode></Item>").Items[0].Modes[0];
+                        foreach (var g in od.Entries.SelectMany(x => x.KeySlots.Where(k => !k.IsLockSlot && k.DriveIndex < 0 && k.Code.HasValue)).GroupBy(k => k.Code.Value))
+                            if (g.Count() > 1) officialDup.Add(g.Key);
+                    }
+                }
                 var byCode = new Dictionary<int, List<Tuple<MapEntry, KeySlot>>>();
                 foreach (var e in mode.Entries)
                     foreach (var s in e.KeySlots)
@@ -165,8 +176,10 @@ namespace KeyLoop.Core
                     if (groups.Count < 2) continue;
                     // GameLoop'un resmi düzenlerinde aynı tuş farklı oyun durumlarında farklı düğmeye basar
                     // (ör. 4: el bombası menüsü / ifade). Bağlamsız girdi en fazla birse bu bilinçlidir.
-                    if (groups.Count(g => g.All(t => t.Item1.Switches.Count == 0)) <= 1 && groups.Count(g => g.Any(t => t.Item1.Switches.Count > 0)) >= groups.Count - 1 && groups.Any(g => g.Any(t => t.Item1.Switches.Count > 0)))
-                        continue;
+                    // açılır menü (FoldClick2) öğeleri bağlamsaldır
+                    if (groups.Count(g => !g.All(t => t.Item1.Type == "FoldClick2")) <= 1) continue;
+                    // GameLoop 7: resmi düzende de bu tuş birden çok girdide kullanılıyorsa bilinçlidir
+                    if (officialDup.Contains(kv.Key)) continue;
                     int code = kv.Key;
                     var names = groups.Select(g => OwnerName(mm, g.First().Item1)).ToList();
                     var victim = groups.Last().First();
