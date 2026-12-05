@@ -1,0 +1,33 @@
+name: Derle ve yayınla
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle (Windows, .NET Framework 4.8)
+        shell: pwsh
+        run: ./build.ps1
+      - name: Testler (GameLoop tuş dosyası örneği varsa)
+        shell: pwsh
+        run: |
+          if (Test-Path tests\TVM_100.xml) { .\build\CoreTests.exe tests\TVM_100.xml } else { Write-Host "Test dosyası yok, atlandı." }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyLoopStudio
+          path: build/KeyLoopStudio.exe
+      - name: Sürüm oluştur
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v1.0.${{ github.run_number }}"
+          gh release create $tag build/KeyLoopStudio.exe --title "KeyLoop Stüdyo $tag" --notes "Windows için derlenmiş sürüm. KeyLoopStudio.exe dosyasını indirip çalıştırın (kurulum gerekmez, Windows 10/11 + .NET Framework 4.8)."
