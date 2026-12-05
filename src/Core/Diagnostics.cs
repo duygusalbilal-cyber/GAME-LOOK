@@ -210,6 +210,26 @@ namespace KeyLoop.Core
                         Suggestion = "Yoksa Görsel Editör'de oyundaki düğmenin üzerine yeni bir tuş ekleyin veya Standart profili uygulayın." });
                 }
 
+                // GameLoop 7: fare bakışı / ateş girdisinde resmi düzendeki AutoActive="1" eksikse
+                if (doc.IsGl7)
+                {
+                    var mouseIdx = mode.Entries.Where(x => (x.Type == "RClick" || x.Type == "LClick") && x.Get("AutoActive") != "1").Select(x => x.Index).ToList();
+                    if (mouseIdx.Count > 0)
+                        issues.Add(new Issue { Severity = Severity.Warning, Category = "Fare", ModeName = mname,
+                            Title = "Fare bakışı / ateş ayarı resmi düzenden farklı (AutoActive eksik)",
+                            Detail = "GameLoop'un resmi PUBG düzeninde fareyle bakış (RClick) ve ateş (LClick) girdilerinde AutoActive=\"1\" bulunur; bu düzende yok. Fareyi hareket ettirince karakterin kendi kendine yürümesi veya kameranın kayması bu farktan kaynaklanabilir.",
+                            Suggestion = "AutoActive=\"1\" ekleyerek resmi değere döndür. İşe yaramazsa Yedekler'den geri alabilirsiniz.",
+                            FixLabel = "Resmi değere döndür", AutoFixSafe = false,
+                            Fix = d => { foreach (var ix in mouseIdx) { var x = Editor.Find(d, apk, modeId, ix); if (x != null) Editor.SetAttr(d, x, "AutoActive", "1"); } } });
+                    var zero = mode.Entries.Where(x => !x.IsEx && x.KeySlots.Count == 1 && x.KeySlots[0].Code == 0).Select(x => x.Index).ToList();
+                    if (zero.Count > 0)
+                        issues.Add(new Issue { Severity = Severity.Warning, Category = "Atanmamış", ModeName = mname,
+                            Title = "Tuşu olmayan dokunma noktası (kod 0) — " + zero.Count + " adet",
+                            Detail = "Tuş kodu 0 olan bir dokunma noktası hiçbir gerçek tuşa bağlı değildir; GameLoop tanımsız giriş olaylarında ekrana istemsiz dokunabilir.",
+                            Suggestion = "Bu noktayı sil.", FixLabel = "Sil", AutoFixSafe = false,
+                            Fix = d => { foreach (var ix in zero.OrderByDescending(v => v)) { var x = Editor.Find(d, apk, modeId, ix); if (x != null) Editor.Delete(d, x); } } });
+                }
+
                 // WASD hız ayarları (topluluk tarafından belgelenmiş)
                 var cross = mode.Entries.FirstOrDefault(e => e.Type == "CrossKey");
                 if (cross != null)
