@@ -37,8 +37,8 @@ namespace KeyLoop.Core
     /// </summary>
     public static class GameLoopEnv
     {
-        public static readonly string[] EmulatorProcesses = { "AndroidEmulatorEn", "AndroidEmulator", "AndroidEmulatorEx", "aow_exe" };
-        public static readonly string[] LauncherProcesses = { "AppMarket" };
+        public static readonly string[] EmulatorProcesses = { "GameLoopEmulator", "AndroidEmulatorEn", "AndroidEmulator", "AndroidEmulatorEx", "aow_exe" };
+        public static readonly string[] LauncherProcesses = { "GameLoop", "AppMarket" };
         public static string OverrideConfigDir;   // test / gelişmiş kullanım
 
         public static IEnumerable<string> ConfigDirCandidates()
@@ -284,7 +284,7 @@ namespace KeyLoop.Core
                 try
                 {
                     var t = p.MainWindowTitle ?? "";
-                    if (t.IndexOf("PUBG", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("BATTLEGROUNDS", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (t.IndexOf("PUBG", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("BGMI", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("BATTLEGROUNDS", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         info.Pubg = PubgState.Running; info.PubgMethod = "pencere başlığı (tahmini)";
                         return;
