@@ -302,7 +302,7 @@ namespace KeyLoop.UI
             Controls.Add(props);
             Controls.Add(bar);
 
-            modeCombo.SelectedIndexChanged += (s, e) => { if (!suppress) { canvas.Selected = null; selKey = null; RefreshView(); } };
+            modeCombo.SelectedIndexChanged += (s, e) => { if (!suppress) { canvas.Selected = null; selKey = null; canvas.Background = null; RefreshView(); } };
             cap.Click += (s, e) => CaptureGameLoop();
             load.Click += (s, e) =>
             {
@@ -385,6 +385,11 @@ namespace KeyLoop.UI
             if (canvas.Background == null && key != null && Ws.Settings.Backgrounds.TryGetValue(key, out file) && File.Exists(file))
             {
                 try { using (var tmp = Image.FromFile(file)) canvas.Background = new Bitmap(tmp); } catch { }
+            }
+            if (canvas.Background == null && mode != null && Ws.Doc != null && Ws.Doc.IsGl7)
+            {
+                var jpg = Gl7Store.Screenshot(Ws.Doc, mode.Item.ApkName, mode.ModeId);
+                if (jpg != null) { try { using (var ms = new MemoryStream(jpg)) using (var tmp = Image.FromStream(ms)) canvas.Background = new Bitmap(tmp); } catch { } }
             }
             canvas.Invalidate();
             BuildProps();

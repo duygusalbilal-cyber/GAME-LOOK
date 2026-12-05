@@ -226,14 +226,16 @@ namespace KeyLoop.UI
             string path = null;
             if (Ws.Doc != null && Ws.Doc.Path != null && env.TvmFiles.Contains(Ws.Doc.Path, StringComparer.OrdinalIgnoreCase)) path = null; // zaten yüklü
             else if (Ws.Settings.LastFile != null && File.Exists(Ws.Settings.LastFile)) path = Ws.Settings.LastFile;
-            else path = env.TvmFiles.OrderBy(f => f.EndsWith("TVM_100.xml", StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault();
+            else path = env.TvmFiles.OrderBy(f => Gl7Store.IsGl7Path(f) ? 0 : f.EndsWith("TVM_100.xml", StringComparison.OrdinalIgnoreCase) ? 1 : 2).FirstOrDefault();
+            // GameLoop 7 veritabanı varsa ve son dosya eski bir TVM ise yeni olanı tercih et
+            if (path != null && !Gl7Store.IsGl7Path(path) && env.TvmFiles.Any(Gl7Store.IsGl7Path)) path = env.TvmFiles.First(Gl7Store.IsGl7Path);
             if (path != null && (Ws.Doc == null || !Ws.Dirty)) Ws.Load(path);
             else RefreshAll();
             if (initial && Ws.Check != null && !Ws.Check.Done && !env.EmulatorRunning && Ws.Check.SawGameLoopRun) Ws.VerifyNow();
             if (initial && Ws.Doc == null && env.TvmFiles.Count == 0)
             {
                 MessageDialog.Show(this, "GameLoop tuş dosyası bulunamadı",
-                    "GameLoop'un tuş atama dosyası (%APPDATA%\\AndroidTbox\\TVM_100.xml) bu bilgisayarda bulunamadı.\n\n" +
+                    "GameLoop'un tuş atamaları ne GameLoop 7 veritabanında (%APPDATA%\\Tencent\\GameLoop\\db\\Configs.db) ne de eski TVM_100.xml dosyasında bulunamadı.\n\n" +
                     "• GameLoop'u açın, PUBG Mobile'ı bir kez başlatın, lobide ~30 saniye bekleyip GameLoop'u kapatın. GameLoop dosyayı o zaman oluşturur.\n" +
                     "• Yeni \"Tenstore Android Connect\" tabanlı GameLoop sürümleri farklı bir yapı kullanıyorsa dosyayı Kontrol Paneli → \"Dosya seç\" ile elle gösterebilirsiniz.\n\n" +
                     "Bu durumda uygulama hiçbir değişikliği başarılı gibi göstermez; önce dosya gereklidir.",

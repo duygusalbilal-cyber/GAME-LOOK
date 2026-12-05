@@ -37,7 +37,7 @@ namespace KeyLoop.UI
         public KeysPage(MainForm m) : base(m)
         {
             var bar = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Theme.Bg };
-            var l1 = Theme.Label("Çözünürlük modu", Theme.Small, Theme.Muted); l1.Location = new Point(0, 4);
+            var l1 = Theme.Label("Mod / düzen", Theme.Small, Theme.Muted); l1.Location = new Point(0, 4);
             modeCombo = new ComboBox { Location = new Point(0, 22), Width = 260 }; Theme.StyleCombo(modeCombo);
             var l2 = Theme.Label("Kategori", Theme.Small, Theme.Muted); l2.Location = new Point(276, 4);
             catCombo = new ComboBox { Location = new Point(276, 22), Width = 190 }; Theme.StyleCombo(catCombo);
@@ -57,7 +57,7 @@ namespace KeyLoop.UI
             modeCombo.SelectedIndexChanged += (s, e) => { if (!suppress) Rebuild(); };
             catCombo.SelectedIndexChanged += (s, e) => { if (!suppress) Rebuild(); };
             search.TextChanged += (s, e) => Rebuild();
-            allModes.CheckedChanged += (s, e) => { if (suppress) return; Ws.Settings.ApplyToAllModes = allModes.Checked; Ws.Settings.Save(); };
+            allModes.CheckedChanged += (s, e) => { if (suppress) return; Ws.ApplyToAll = allModes.Checked; };
             list.Resize += (s, e) => { foreach (Control c in list.Controls) c.Width = list.ClientSize.Width; list.HorizontalScroll.Visible = false; };
         }
 
@@ -85,7 +85,9 @@ namespace KeyLoop.UI
                 var pick = it.Modes.FirstOrDefault(x => x.ModeId == keep) ?? it.ActiveMode;
                 if (pick != null) modeCombo.SelectedItem = pick;
             }
-            allModes.Checked = Ws.Settings.ApplyToAllModes;
+            allModes.Checked = Ws.ApplyToAll;
+            allModes.Text = Ws.IsGl7 ? "Tüm düzenlere uygula" : "Tüm çözünürlük modlarına uygula";
+            allModes.Invalidate();
             suppress = false;
             scrollPos = -list.AutoScrollPosition.Y;
             Rebuild();
@@ -104,7 +106,7 @@ namespace KeyLoop.UI
                 return;
             }
             var item = mode.Item;
-            modeInfo.Text = (item.LastModeId == mode.ModeId ? "▶ GameLoop'un son kullandığı mod. " : "Not: GameLoop son olarak \"" + (item.ActiveMode != null ? item.ActiveMode.DisplayName : "?") + "\" modunu kullandı. ") +
+            modeInfo.Text = (item.LastModeId == mode.ModeId ? (Ws.IsGl7 ? "▶ GameLoop 7'de seçili düzen. " : "▶ GameLoop'un son kullandığı mod. ") : "Not: GameLoop'ta seçili olan \"" + (item.ActiveMode != null ? item.ActiveMode.DisplayName : "?") + "\". ") +
                             "Tuşa tıklayıp yeni tuşa basın. Fare yan tuşları otomatik olarak Tuş Yönlendirici'ye yönlendirilir.";
             var mm = Catalog.Match(mode);
             string q = (search.Text ?? "").Trim().ToLowerInvariant();
@@ -206,7 +208,7 @@ namespace KeyLoop.UI
                         {
                             var c = am.Code;
                             var chip = new KeyChip(c.HasValue ? KeyCodes.Name(c.Value) : "Atanmadı") { Location = new Point(x, 13), Warning = !c.HasValue || isConflict(c) };
-                            chip.Click += (s, e) => Main.AssignAction(a, 0, mode, Ws.Settings.ApplyToAllModes);
+                            chip.Click += (s, e) => Main.AssignAction(a, 0, mode, Ws.ApplyToAll);
                             if (chip.Warning) tip.SetToolTip(chip, c.HasValue ? "Bu tuş başka bir kontrolde de kullanılıyor" : "Atanmamış");
                             row.Controls.Add(chip); x += chip.Width + 8;
                             foreach (var alt in am.AlternateCodes)
@@ -227,7 +229,7 @@ namespace KeyLoop.UI
                                 int idx = i;
                                 var c = slots[i].Code;
                                 var chip = new KeyChip(c.HasValue ? KeyCodes.Name(c.Value) : "—", caps[i]) { Location = new Point(x, 7), Warning = !c.HasValue || (a.Kind == ActionKind.Direction && isConflict(c)) };
-                                chip.Click += (s, e) => Main.AssignAction(a, idx, mode, Ws.Settings.ApplyToAllModes);
+                                chip.Click += (s, e) => Main.AssignAction(a, idx, mode, Ws.ApplyToAll);
                                 row.Controls.Add(chip); x += chip.Width + 6;
                             }
                             break;
@@ -235,13 +237,13 @@ namespace KeyLoop.UI
                     case ActionKind.MouseLock:
                         {
                             var chip = new KeyChip(am.KeyText) { Location = new Point(x, 13) };
-                            chip.Click += (s, e) => Main.AssignAction(a, 0, mode, Ws.Settings.ApplyToAllModes);
+                            chip.Click += (s, e) => Main.AssignAction(a, 0, mode, Ws.ApplyToAll);
                             row.Controls.Add(chip); x += chip.Width + 8;
                             break;
                         }
                     case ActionKind.FixedMouse:
                         {
-                            string t = a.Id == "fire" ? "Sol Tık" : a.Id == "view" ? "Fare hareketi" : "Fare tekerleği";
+                            string t = a.Id == "fire" ? "Sol Tık" : a.Id == "view" ? (am.Primary != null && System.Text.RegularExpressions.Regex.IsMatch(am.Primary.Description ?? "", "nişan|aim|瞄准", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "Sağ Tık (nişan)" : "Fare hareketi") : "Fare tekerleği";
                             var chip = new KeyChip(t) { Clickable = false, Muted = true, Location = new Point(x, 13) };
                             tip.SetToolTip(chip, "GameLoop bu kontrolü fareye sabitler; dosyada değiştirilebilir bir tuş kodu yoktur.");
                             row.Controls.Add(chip); x += chip.Width + 8;

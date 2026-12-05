@@ -140,7 +140,7 @@ namespace KeyLoop.Core
 
         static Regex R(string p) { return new Regex(p, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); }
         static bool Sw(MapEntry e, params string[] n) { return n.Any(x => e.Switches.Contains(x)); }
-        static bool D(MapEntry e, Regex r) { return r.IsMatch(e.Description ?? ""); }
+        static bool D(MapEntry e, Regex r) { return r.IsMatch(e.Description ?? "") || r.IsMatch(e.Get("Remark") ?? ""); }
         static bool T(MapEntry e, string type) { return e.Type == type; }
 
         static GameAction A(string cat, string id, string name, ActionKind kind, int def, Func<MapEntry, bool> rule, string hint = null)
@@ -195,7 +195,7 @@ namespace KeyLoop.Core
             A("Silah ve Savaş", "reload", "Şarjör değiştirme", ActionKind.Single, 82,
                 e => (Sw(e, "Reload", "Reload1") && !Sw(e, "Sniper", "Sniper2") && !T(e, "MultiPoint")) || (D(e, R(@"^\s*(reload|şarjör|换弹)")) && !T(e, "MultiPoint")));
             A("Silah ve Savaş", "firemode", "Atış modu (tekli/seri)", ActionKind.Single, 66,
-                e => (T(e, "MultiPoint") && Sw(e, "Reload", "SelectFireMode", "FireMode1", "FireMode2")) || D(e, R(@"single|burst|auto\b|atış modu|射击模式")));
+                e => (T(e, "MultiPoint") && Sw(e, "Reload", "SelectFireMode", "FireMode1", "FireMode2")) || D(e, R(@"single|burst|auto\b|atış modu|射击模式|单发|连发")));
             var g1 = A("Silah ve Savaş", "gun1", "Silah yuvası 1", ActionKind.Single, 49, e => GunRule(e, 1));
             var g2 = A("Silah ve Savaş", "gun2", "Silah yuvası 2", ActionKind.Single, 50, e => GunRule(e, 2));
             var g3 = A("Silah ve Savaş", "gun3", "Silah yuvası 3 (tabanca)", ActionKind.Single, 51, e => GunRule(e, 3));
@@ -210,10 +210,10 @@ namespace KeyLoop.Core
             A("Fırlatılabilir", "molotov", "Molotof / Şok bombası", ActionKind.Single, 54, e => Sw(e, "Grenade2", "Grenade3") || D(e, R(@"molotov|stun|flash|燃烧|震爆")));
 
             // ---------------- Sağlık
-            A("Sağlık", "medkit", "Sağlık çantası (Medkit)", ActionKind.Single, 55, e => D(e, R(@"med\s*kit|sağlık çantası|医疗箱")));
-            A("Sağlık", "firstaid", "İlk yardım çantası", ActionKind.Single, 56, e => D(e, R(@"first\s*aid|ilk yardım|急救")));
+            A("Sağlık", "medkit", "Sağlık çantası (Medkit)", ActionKind.Single, 55, e => D(e, R(@"med\s*kit|sağlık çantası|医疗箱|急救箱")));
+            A("Sağlık", "firstaid", "İlk yardım çantası", ActionKind.Single, 56, e => D(e, R(@"first\s*aid|ilk yardım|急救包")));
             A("Sağlık", "bandage", "Bandaj", ActionKind.Single, 57, e => D(e, R(@"bandage|bandaj|绷带")));
-            A("Sağlık", "energy", "Enerji içeceği", ActionKind.Single, 48, e => D(e, R(@"energy|enerji|饮料")));
+            A("Sağlık", "energy", "Enerji içeceği", ActionKind.Single, 48, e => D(e, R(@"energy|enerji|饮料|^\s*药\s*$")));
             A("Sağlık", "painkiller", "Ağrı kesici", ActionKind.Single, 189, e => D(e, R(@"pain\s*killer|ağrı kesici|止痛")));
             A("Sağlık", "adrenaline", "Adrenalin şırıngası", ActionKind.Single, 0, e => D(e, R(@"^\s*adrenalin|肾上腺")));
 
@@ -245,10 +245,10 @@ namespace KeyLoop.Core
             A("Arayüz ve İletişim", "dropitem", "Çantadan eşya çıkar", ActionKind.Single, 20, e => D(e, R(@"bag remove|drop|eşya çıkar|丢弃")));
             A("Arayüz ve İletişim", "chatsend", "Mesaj gönder", ActionKind.Single, 13, e => D(e, R(@"send message|mesaj gönder|发送")));
             A("Arayüz ve İletişim", "chatopen", "Sohbeti aç", ActionKind.Single, 191, e => D(e, R(@"open chat|sohbet|聊天")));
-            A("Arayüz ve İletişim", "quickchat", "Hızlı mesaj", ActionKind.Single, 113, e => D(e, R(@"quick chat|hızlı mesaj|快捷")));
+            A("Arayüz ve İletişim", "quickchat", "Hızlı mesaj", ActionKind.Single, 113, e => D(e, R(@"quick chat|hızlı mesaj|快捷|快速说话")));
             A("Arayüz ve İletişim", "mark", "İşaretleme / Çok amaçlı", ActionKind.Single, 114, e => D(e, R(@"mark|işaret|标记|multi purpose")));
-            A("Arayüz ve İletişim", "speaker", "Hoparlör aç/kapat", ActionKind.Single, 84, e => D(e, R(@"speaker|hoparlör|扬声器")));
-            A("Arayüz ve İletişim", "mic", "Mikrofon aç/kapat", ActionKind.Single, 89, e => D(e, R(@"\bmic|mikrofon|麦克风")));
+            A("Arayüz ve İletişim", "speaker", "Hoparlör aç/kapat", ActionKind.Single, 84, e => D(e, R(@"speaker|hoparlör|扬声器|广播")));
+            A("Arayüz ve İletişim", "mic", "Mikrofon aç/kapat", ActionKind.Single, 89, e => D(e, R(@"\bmic|mikrofon|麦克风|语音")));
             A("Arayüz ve İletişim", "emote", "Hareketler (emote)", ActionKind.Single, 115, e => D(e, R(@"emote|hareketler|动作")));
             A("Arayüz ve İletişim", "pickupscroll", "Toplama listesini kaydırma (tekerlek)", ActionKind.FixedMouse, 0, e => T(e, "WheelSlip"));
             A("Arayüz ve İletişim", "mapzoom", "Harita yakınlaştırma (tekerlek)", ActionKind.FixedMouse, 0, e => T(e, "WheelZoom"));

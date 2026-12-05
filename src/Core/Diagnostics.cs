@@ -43,7 +43,7 @@ namespace KeyLoop.Core
                     issues.Add(new Issue { Severity = Severity.Warning, Category = "GameLoop", Title = "GameLoop açıkken değişiklik bekliyor",
                         Detail = "GameLoop emülatörü kapanırken tuş dosyasını yeniden yazar; açıkken yazılan değişiklikler bu yüzden kaybolur.",
                         Suggestion = "Uygularken uygulama GameLoop'u kapatmayı önerecek. Kapandıktan sonra yazılır ve doğrulanır." });
-                if (ctx.FileReadOnly)
+                if (ctx.FileReadOnly && !doc.IsGl7)
                     issues.Add(new Issue { Severity = Severity.Info, Category = "GameLoop", Title = "Tuş dosyası kilitli (salt okunur)",
                         Detail = "GameLoop bu dosyanın üzerine yazamaz; kendi editöründe yaptığınız değişiklikler kaydedilmez.",
                         Suggestion = "İstemiyorsanız Kontrol Paneli'nden kilidi kaldırın." });
@@ -201,6 +201,8 @@ namespace KeyLoop.Core
                 foreach (var id in Essentials)
                 {
                     if (mm.Get(id) != null) continue;
+                    if (id == "scope" && mode.Entries.Any(x => x.Type == "RClick" && x.KeySlots.Count > 0)) continue;   // sağ tıkla nişan
+                    if (id == "pickup" && mode.Entries.Any(x => x.Type == "WheelSlip")) continue;                         // tekerlekle toplama
                     var a = Catalog.Get(id);
                     issues.Add(new Issue { Severity = Severity.Warning, Category = "Atanmamış", ModeName = mname,
                         Title = "Bu modda bulunamayan kontrol: " + a.Name,
@@ -238,7 +240,7 @@ namespace KeyLoop.Core
 
             // modlar arası uyumsuzluk (en sık "tuşlarım bozuldu" nedeni: bir modda düzenleyip diğerinde oynamak)
             var reference = item.ActiveMode;
-            if (reference != null && item.Modes.Count > 1)
+            if (reference != null && item.Modes.Count > 1 && !doc.IsGl7)
             {
                 var refMm = matches[reference.ModeId];
                 foreach (var mode in item.Modes)

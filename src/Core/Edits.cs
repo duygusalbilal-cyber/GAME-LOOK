@@ -164,6 +164,34 @@ namespace KeyLoop.Core
             string el = "<KeyMapping ItemName=\"" + Parser.Escape(KeyCodes.ItemLabel(code)) + "\" Point_X=\"" + Fmt.Coord(x) +
                         "\" Point_Y=\"" + Fmt.Coord(y) + "\" Description=\"" + Parser.Escape(description ?? "") +
                         "\" MiniVisiable=\"true\" MiniDisable=\"false\" AsciiCode=\"" + code.ToString(CultureInfo.InvariantCulture) + "\"/>";
+            // GameLoop 7: mevcut basit bir tuşun öznitelik yapısını birebir kopyala (PreviewId benzersiz)
+            var tpl = mode.Entries.LastOrDefault(q => !q.IsEx && q.Has("PreviewId") && q.SelfClosing);
+            if (tpl != null)
+            {
+                var used = new HashSet<string>(mode.Item.Modes.SelectMany(mm => mm.Entries).Select(q => q.Get("PreviewId")).Where(v => v != null));
+                long pid = 0;
+                foreach (var v in used) { long t; if (long.TryParse(v, out t) && t > pid) pid = t; }
+                pid = pid > 0 ? pid + 1 : 90000000 + new Random().Next(1000000);
+                while (used.Contains(pid.ToString())) pid++;
+                var sbt = new StringBuilder("<KeyMapping");
+                foreach (var at in tpl.Attrs)
+                {
+                    string v = at.Value;
+                    switch (at.Name)
+                    {
+                        case "ItemName": v = KeyCodes.ItemLabel(code); break;
+                        case "Point_X": v = Fmt.Coord(x); break;
+                        case "Point_Y": v = Fmt.Coord(y); break;
+                        case "Remark": v = description ?? ""; break;
+                        case "PreviewId": v = pid.ToString(); break;
+                        case "AsciiCode": v = code.ToString(CultureInfo.InvariantCulture); break;
+                    }
+                    sbt.Append(' ').Append(at.Name).Append("=\"").Append(Parser.Escape(v)).Append('"');
+                }
+                if (!tpl.Has("Remark")) sbt.Append(" Remark=\"").Append(Parser.Escape(description ?? "")).Append('"');
+                sbt.Append("/>");
+                el = sbt.ToString();
+            }
             if (mode.SelfClosing)
             {
                 // <KeyMapMode .../>  ->  <KeyMapMode ...>\n<KeyMapping/>\n</KeyMapMode>

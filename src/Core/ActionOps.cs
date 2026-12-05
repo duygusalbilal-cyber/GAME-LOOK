@@ -45,7 +45,7 @@ namespace KeyLoop.Core
                             if (s == null) continue;
                             if (e != am.Primary && s.Code != old) continue; // farklı tuşlu ek girdi (ör. Çanta için I) korunur
                             if (s.Code == newCode) continue;
-                            string desc = am.Confidence == MatchConfidence.Guess && string.IsNullOrWhiteSpace(e.Description) ? Catalog.Canonical(a.Id) : null;
+                            string desc = am.Confidence == MatchConfidence.Guess && (e.Has("Remark") ? string.IsNullOrWhiteSpace(e.Get("Remark")) : string.IsNullOrWhiteSpace(e.Description)) ? Catalog.Canonical(a.Id) : null;
                             r.Add(new SlotChange { Apk = apk, ModeId = mode.ModeId, Index = e.Index, SlotId = s.Id, NewCode = newCode, OldCode = s.Code, What = a.Name, SetDescription = desc });
                         }
                         break;
@@ -86,7 +86,8 @@ namespace KeyLoop.Core
                 if (c.SetDescription != null)
                 {
                     var e2 = Editor.Find(doc, c.Apk, c.ModeId, c.Index);
-                    if (e2 != null && string.IsNullOrWhiteSpace(e2.Description)) Editor.SetDescription(doc, e2, c.SetDescription);
+                    if (e2 != null && e2.Has("Remark")) { if (string.IsNullOrWhiteSpace(e2.Get("Remark"))) Editor.SetAttr(doc, e2, "Remark", c.SetDescription); }
+                    else if (e2 != null && string.IsNullOrWhiteSpace(e2.Description)) Editor.SetDescription(doc, e2, c.SetDescription);
                 }
             }
         }

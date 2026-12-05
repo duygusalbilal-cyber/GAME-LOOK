@@ -185,7 +185,7 @@ namespace KeyLoop.UI
 
         void PickFile()
         {
-            using (var d = new OpenFileDialog { Filter = "GameLoop tuş dosyası (TVM_*.xml)|TVM_*.xml|XML dosyaları|*.xml", Title = "GameLoop tuş dosyasını seçin" })
+            using (var d = new OpenFileDialog { Filter = "GameLoop tuşları (Configs.db, TVM_*.xml)|Configs.db;TVM_*.xml|Tüm dosyalar|*.*", Title = "GameLoop tuş dosyasını seçin" })
             {
                 var appdata = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AndroidTbox");
                 if (Directory.Exists(appdata)) d.InitialDirectory = appdata;
@@ -228,7 +228,7 @@ namespace KeyLoop.UI
             lines.Add("Başlatıcı: " + (env.LauncherExe ?? "bulunamadı"));
             lines.Add("adb: " + (env.AdbExe ?? "bulunamadı (PUBG durumu yalnızca tahmin edilebilir)"));
             lines.Add("Tuş klasörü: " + (env.ConfigDirs.Count > 0 ? string.Join("; ", env.ConfigDirs) : "bulunamadı"));
-            lines.Add("Tuş yönetimi: GameLoop, tuşları her VM için TVM_<id>.xml dosyasında saklar ve emülatör kapanırken bu dosyayı yeniden yazar. Bu uygulama yalnızca GameLoop kapalıyken yazar.");
+            lines.Add(Ws.IsGl7 ? "Tuş yönetimi: GameLoop 7 — tuş düzenleri SQLite veritabanında (Configs.db, key_map_configs_cache_official). Uygulama yalnızca GameLoop emülatörü kapalıyken, tek işlemle ve önce yedek alarak yazar." : "Tuş yönetimi: GameLoop, tuşları her VM için TVM_<id>.xml dosyasında saklar ve emülatör kapanırken bu dosyayı yeniden yazar. Bu uygulama yalnızca GameLoop kapalıyken yazar.");
             foreach (var n in env.Notes) lines.Add("Not: " + n);
             lines.Add("Dosya:");
             infoText.Text = string.Join("\n", lines);
@@ -248,10 +248,10 @@ namespace KeyLoop.UI
                 {
                     bool active = item.LastModeId == md.ModeId;
                     var mm = Catalog.Match(md);
-                    ml.Add((active ? "▶ " : "   ") + md.DisplayName + " — " + md.Entries.Count + " girdi, " + mm.Actions.Count + " kontrol tanındı" + (active ? "   ← GameLoop son bu modu kullandı" : ""));
+                    ml.Add((active ? "▶ " : "   ") + md.DisplayName + " — " + md.Entries.Count + " girdi, " + mm.Actions.Count + " kontrol tanındı" + (active ? (Ws.IsGl7 ? "   ← GameLoop'ta seçili düzen" : "   ← GameLoop son bu modu kullandı") : ""));
                 }
                 ml.Add("");
-                ml.Add("GameLoop, motor çözünürlüğüne göre modlardan birini kullanır. \"Tuşlarım bozuldu\" sorununun en sık nedeni, bir modda değişiklik yapıp başka modda oynamaktır. Bu nedenle tuş atamaları varsayılan olarak tüm modlara uygulanır.");
+                ml.Add(Ws.IsGl7 ? "GameLoop 7'de her satır bir tuş düzenidir (Smart key layout, kendi düzenleriniz). Oyunda hangisi seçiliyse o geçerlidir; düzenlemeleri o düzende yapın. \"Smart key layout\" sunucudaki resmi düzenden türetilir ve GameLoop onu güncelleyebilir; kalıcı değişiklikler için kendi düzeninizi kullanmanız daha güvenlidir." : "GameLoop, motor çözünürlüğüne göre modlardan birini kullanır. \"Tuşlarım bozuldu\" sorununun en sık nedeni, bir modda değişiklik yapıp başka modda oynamaktır. Bu nedenle tuş atamaları varsayılan olarak tüm modlara uygulanır.");
                 modesText.Text = string.Join("\n", ml);
             }
 

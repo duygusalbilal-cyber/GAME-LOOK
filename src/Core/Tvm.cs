@@ -33,6 +33,16 @@ namespace KeyLoop.Core
         public string NewLine { get; private set; }
         public List<GameItem> Items { get; private set; }
         public int VmId { get; private set; }
+        /// <summary>GameLoop 7 veritabanından geldiyse Gl7Source.</summary>
+        public object Source { get; set; }
+        public bool IsGl7 { get { return Source is Gl7Source; } }
+
+        /// <summary>TVM_*.xml, GameLoop 7 Configs.db veya GameLoop 7 yedeği (gl7_keymaps.json).</summary>
+        public static TvmDocument LoadAny(string path)
+        {
+            if (Gl7Store.IsGl7Path(path)) return Gl7Store.Load(path);
+            return Load(path);
+        }
 
         TvmDocument() { }
 
@@ -74,7 +84,7 @@ namespace KeyLoop.Core
         public TvmDocument Clone()
         {
             var d = new TvmDocument();
-            d.Path = Path; d.HasBom = HasBom; d.VmId = VmId;
+            d.Path = Path; d.HasBom = HasBom; d.VmId = VmId; d.Source = Source;
             d.SetText(Text);
             return d;
         }
@@ -396,11 +406,12 @@ namespace KeyLoop.Core
             { "com.tencent.tmgp.pubgmhd", "Peace Elite / PUBG (Çin)" },
             { "com.tencent.iglite", "PUBG Mobile Lite" },
         };
-        public static bool IsPubg(string apk) { return apk != null && known.ContainsKey(apk); }
+        static string Pkg(string apk) { if (apk == null) return null; int at = apk.IndexOf('@'); return at > 0 ? apk.Substring(0, at) : apk; }
+        public static bool IsPubg(string apk) { return apk != null && known.ContainsKey(Pkg(apk)); }
         public static string Name(string apk)
         {
             string n;
-            if (apk != null && known.TryGetValue(apk, out n)) return n + "  ·  " + apk;
+            if (apk != null && known.TryGetValue(Pkg(apk), out n)) return n + "  ·  " + apk;
             return apk;
         }
         public static IEnumerable<string> PubgPackages { get { return known.Keys; } }

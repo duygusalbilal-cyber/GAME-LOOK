@@ -197,7 +197,7 @@ namespace KeyLoop.UI
             var b = Sel(); if (b == null || Ws.Doc == null) return;
             try
             {
-                var old = TvmDocument.Load(b.FilePath);
+                var old = b.FilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Gl7Store.LoadBackup(b.FilePath, b.SourcePath) : TvmDocument.Load(b.FilePath);
                 var diffs = new List<string>();
                 foreach (var it in Ws.Doc.Items)
                 {

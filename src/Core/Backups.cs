@@ -57,6 +57,23 @@ namespace KeyLoop.Core
             return info;
         }
 
+        public BackupInfo CreateGl7(string dbPath, string reason)
+        {
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+            string folder = Path.Combine(Root, stamp);
+            Directory.CreateDirectory(folder);
+            Gl7Store.Backup(dbPath, folder);
+            string json = Path.Combine(folder, "gl7_keymaps.json");
+            byte[] bytes = File.ReadAllBytes(json);
+            var info = new BackupInfo { Folder = folder, FilePath = json, SourcePath = dbPath, Time = DateTime.Now, Reason = reason, Size = bytes.Length, Sha = Sha(bytes) };
+            var meta = new Dictionary<string, object> {
+                { "source", dbPath }, { "time", info.Time.ToString("o") }, { "reason", reason }, { "size", (double)info.Size }, { "sha256", info.Sha }
+            };
+            File.WriteAllText(Path.Combine(folder, "yedek.json"), Json.Write(meta), new UTF8Encoding(false));
+            Prune();
+            return info;
+        }
+
         public List<BackupInfo> List()
         {
             var r = new List<BackupInfo>();
@@ -67,6 +84,7 @@ namespace KeyLoop.Core
                 {
                     var metaFile = Path.Combine(dir, "yedek.json");
                     var files = Directory.GetFiles(dir, "*.xml");
+                    if (files.Length == 0) files = Directory.GetFiles(dir, "gl7_keymaps.json");
                     if (files.Length == 0) continue;
                     var info = new BackupInfo { Folder = dir, FilePath = files[0], Size = new FileInfo(files[0]).Length, Time = Directory.GetCreationTime(dir), Reason = "Yedek" };
                     if (File.Exists(metaFile))

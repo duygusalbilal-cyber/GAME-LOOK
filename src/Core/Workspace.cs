@@ -101,7 +101,7 @@ namespace KeyLoop.Core
 
         public static PersistenceCheck Snapshot(TvmDocument doc, string apk)
         {
-            var c = new PersistenceCheck { FilePath = doc.Path, Apk = apk, AppliedAt = DateTime.Now, WrittenSha = BackupStore.Sha(doc.ToBytes()) };
+            var c = new PersistenceCheck { FilePath = doc.Path, Apk = apk, AppliedAt = DateTime.Now, WrittenSha = BackupStore.Sha(Encoding.UTF8.GetBytes(doc.Text)) };
             var it = doc.FindItem(apk);
             if (it == null) return c;
             foreach (var m in it.Modes)
@@ -119,7 +119,7 @@ namespace KeyLoop.Core
         {
             try
             {
-                var doc = TvmDocument.Load(FilePath);
+                var doc = TvmDocument.LoadAny(FilePath);
                 var now = PersistenceCheck.Snapshot(doc, Apk);
                 var set = new HashSet<string>(now.Expected);
                 var missing = Expected.Where(x => !set.Contains(x)).ToList();
@@ -187,6 +187,14 @@ namespace KeyLoop.Core
         }
 
         public bool Dirty { get { return Doc != null && Disk != null && Doc.Text != Disk.Text; } }
+        public bool IsGl7 { get { return Disk != null && Disk.IsGl7; } }
+        bool applyAllLayouts;
+        /// <summary>TVM: çözünürlük modları (varsayılan açık). GameLoop 7: alternatif düzenler (varsayılan kapalı).</summary>
+        public bool ApplyToAll
+        {
+            get { return IsGl7 ? applyAllLayouts : Settings.ApplyToAllModes; }
+            set { if (IsGl7) applyAllLayouts = value; else { Settings.ApplyToAllModes = value; Settings.Save(); } }
+        }
         public bool CanUndo { get { return undo.Count > 0; } }
         public bool CanRedo { get { return redo.Count > 0; } }
         public GameItem Item { get { return Doc == null || Apk == null ? null : Doc.FindItem(Apk); } }
@@ -210,7 +218,7 @@ namespace KeyLoop.Core
         {
             try
             {
-                Disk = TvmDocument.Load(path);
+                Disk = TvmDocument.LoadAny(path);
                 Doc = Disk.Clone();
                 diskStamp = File.GetLastWriteTimeUtc(path);
                 LoadError = null;
@@ -246,6 +254,7 @@ namespace KeyLoop.Core
             if (Disk == null || Disk.Path == null || !File.Exists(Disk.Path)) return false;
             try
             {
+                if (Disk.IsGl7) return TvmDocument.LoadAny(Disk.Path).Text != Disk.Text;
                 if (File.GetLastWriteTimeUtc(Disk.Path) == diskStamp) return false;
                 return !File.ReadAllBytes(Disk.Path).SequenceEqual(Disk.ToBytes());
             }
@@ -307,7 +316,7 @@ namespace KeyLoop.Core
         {
             get
             {
-                try { return Disk != null && Disk.Path != null && (File.GetAttributes(Disk.Path) & FileAttributes.ReadOnly) != 0; }
+                try { return Disk != null && Disk.Path != null && !Disk.IsGl7 && (File.GetAttributes(Disk.Path) & FileAttributes.ReadOnly) != 0; }
                 catch { return false; }
             }
         }
@@ -315,6 +324,7 @@ namespace KeyLoop.Core
         public void SetReadOnly(bool on)
         {
             if (Disk == null || Disk.Path == null) return;
+            if (Disk.IsGl7) throw new InvalidOperationException("GameLoop 7 tuşları GameLoop'un ortak ayar veritabanında (Configs.db) tutuluyor. Bu dosyayı kilitlemek GameLoop'un çalışmasını bozar; bu yüzden kilit GameLoop 7'de desteklenmiyor.");
             var a = File.GetAttributes(Disk.Path);
             File.SetAttributes(Disk.Path, on ? (a | FileAttributes.ReadOnly) : (a & ~FileAttributes.ReadOnly));
             Write(LogLevel.Info, on ? "Tuş dosyası kilitlendi (salt okunur)" : "Tuş dosyasının kilidi kaldırıldı");
@@ -343,6 +353,7 @@ namespace KeyLoop.Core
                 return r;
             }
             string path = Disk.Path;
+            if (Disk.IsGl7) return ApplyGl7(r, path);
             bool wasReadOnly = FileIsReadOnly;
             try
             {
@@ -397,8 +408,58 @@ namespace KeyLoop.Core
             return r;
         }
 
+        ApplyResult ApplyGl7(ApplyResult r, string path)
+        {
+            try
+            {
+                r.Backup = Backups.CreateGl7(path, "Uygulamadan önce (GameLoop 7 tuş düzenleri)");
+                r.Details.Add("Yedek alındı: " + r.Backup.Folder);
+                int n = Gl7Store.Save(Disk, Doc);
+                r.Details.Add(n + " tuş düzeni GameLoop 7 veritabanına tek işlemde yazıldı (Configs.db).");
+                var reread = Gl7Store.Load(path);
+                var expect = PersistenceCheck.Snapshot(Doc, Apk ?? "");
+                var got = new HashSet<string>(PersistenceCheck.Snapshot(reread, Apk ?? "").Expected);
+                int bad = expect.Expected.Count(x => !got.Contains(x));
+                if (bad > 0)
+                {
+                    Gl7Store.Restore(r.Backup.FilePath, path);
+                    throw new IOException("Veritabanından geri okunan " + bad + " değer beklenenden farklı. Yedek geri yüklendi.");
+                }
+                r.Details.Add("Veritabanından geri okundu: " + expect.Expected.Count + " tuş/konum değeri doğrulandı.");
+                if (Settings.LockAfterApply) r.Details.Add("Not: GameLoop 7'de dosya kilidi desteklenmez (ortak veritabanı).");
+                Disk = reread; Doc = Disk.Clone();
+                Check = expect; Check.FilePath = path; lastRunning = false;
+                SaveCheck();
+                r.Status = ApplyStatus.Ok;
+                r.Message = "Değişiklikler GameLoop 7 tuş veritabanına yazıldı ve doğrulandı.";
+                Write(LogLevel.Success, r.Message + " " + string.Join(" ", r.Details));
+            }
+            catch (Exception ex)
+            {
+                r.Status = ApplyStatus.Failed;
+                r.Message = "Yazma başarısız: " + ex.Message;
+                Write(LogLevel.Error, r.Message);
+            }
+            Raise();
+            return r;
+        }
+
         public void RestoreBackup(BackupInfo b)
         {
+            if (b.FilePath.EndsWith("gl7_keymaps.json", StringComparison.OrdinalIgnoreCase))
+            {
+                if (GameLoopEnv.GameLoopProcesses(false).Count > 0)
+                    throw new InvalidOperationException("GameLoop emülatörü açıkken geri yükleme yapılamaz. Önce GameLoop'u kapatın.");
+                string db = b.SourcePath ?? (Disk != null ? Disk.Path : Gl7Store.DefaultPath);
+                Backups.CreateGl7(db, "Geri yüklemeden önce");
+                int n = Gl7Store.Restore(b.FilePath, db);
+                var check = Gl7Store.LoadBackup(b.FilePath, db);
+                var live = Gl7Store.Load(db);
+                if (check.Text != live.Text) throw new IOException("Geri yükleme doğrulanamadı.");
+                Write(LogLevel.Success, "GameLoop 7 yedeği geri yüklendi (" + n + " satır): " + b);
+                Load(db);
+                return;
+            }
             if (GameLoopEnv.GameLoopProcesses(false).Count > 0)
                 throw new InvalidOperationException("GameLoop emülatörü açıkken geri yükleme yapılamaz (kapanışta üzerine yazılır). Önce GameLoop'u kapatın.");
             string target = b.SourcePath;

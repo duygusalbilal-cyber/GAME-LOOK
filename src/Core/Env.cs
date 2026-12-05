@@ -53,6 +53,12 @@ namespace KeyLoop.Core
         public static List<string> FindTvmFiles(List<string> dirsFound)
         {
             var found = new List<string>();
+            // GameLoop 7.x: tuşlar SQLite veritabanında
+            if (string.IsNullOrEmpty(OverrideConfigDir) || File.Exists(Path.Combine(OverrideConfigDir, "Configs.db")))
+            {
+                string gl7 = string.IsNullOrEmpty(OverrideConfigDir) ? Gl7Store.DefaultPath : Path.Combine(OverrideConfigDir, "Configs.db");
+                if (File.Exists(gl7) && Gl7Store.HasKeymaps(gl7)) { found.Add(gl7); if (dirsFound != null) dirsFound.Add(Path.GetDirectoryName(gl7)); }
+            }
             foreach (var d in ConfigDirCandidates())
             {
                 try
@@ -72,7 +78,7 @@ namespace KeyLoop.Core
                     try { ShallowFind(root, 0, 3, found); } catch { }
                 }
             }
-            return found.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(f => f).ToList();
+            return found.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(f => Gl7Store.IsGl7Path(f) ? 0 : 1).ThenBy(f => f).ToList();
         }
 
         static void ShallowFind(string dir, int depth, int max, List<string> found)

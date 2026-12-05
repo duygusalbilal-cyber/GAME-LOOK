@@ -30,7 +30,11 @@ GameLoop'un **kendi tuş atama dosyasını** (`%APPDATA%\AndroidTbox\TVM_100.xml
 
 ## GameLoop entegrasyonu nasıl çalışır
 
-- **Dosya:** GameLoop her sanal makine için tuşları `TVM_<id>.xml` dosyasında tutar. Her oyun bir `<Item ApkName="com.tencent.ig">`, her çözünürlük bir `<KeyMapMode>` içerir. Tuşlar Windows tuş kodlarıyla (W=87, sağ tık=-2), konumlar ekran oranıyla saklanır.
+**GameLoop 7.x (yeni sürümler):** Tuş düzenleri `%APPDATA%\Tencent\GameLoop\db\Configs.db` SQLite veritabanında tutulur (`key_map_configs_cache_official` tablosu, `keymap_data.<hesap>.<paket>.<mod>.<düzen>` satırları). Her satırda bir `<KeyMapSolution>` XML'i bulunur. Program her düzeni ("Smart key layout", kendi düzenleriniz) ayrı ayrı gösterir. Yalnızca değişen düzenin satırını, tek bir işlemle ve satırın bu arada değişmediğini kontrol ederek günceller. Veritabanına erişim için Windows 10/11'de hazır gelen `winsqlite3.dll` kullanılır, ek kurulum gerekmez. GameLoop'un her düzen için kaydettiği oyun ekran görüntüsü Görsel Editör'de arka plan olarak kendiliğinden kullanılır. Not: "Smart key layout" sunucudaki resmi düzenden türetilir ve GameLoop bu düzeni güncelleyebilir; kalıcı değişiklikler için kendi düzeninizi kullanmanız daha güvenlidir.
+
+**GameLoop 4.x / 5.x (eski sürümler):** Aşağıdaki TVM_100.xml yöntemi kullanılır.
+
+- **Dosya (eski sürümler):** GameLoop her sanal makine için tuşları `TVM_<id>.xml` dosyasında tutar. Her oyun bir `<Item ApkName="com.tencent.ig">`, her çözünürlük bir `<KeyMapMode>` içerir. Tuşlar Windows tuş kodlarıyla (W=87, sağ tık=-2), konumlar ekran oranıyla saklanır.
 - **Neden GameLoop kapalıyken yazılır:** Emülatör kapanırken bu dosyayı bellekteki haliyle yeniden yazar. Uygulama emülatör açıkken yazmayı reddeder ve kapatmayı önerir.
 - **Cerrahi düzenleme:** Dosya bir XML kütüphanesiyle baştan yazılmaz. Yalnızca değişen değerler değiştirilir; Çince metinler, BOM ve satır sonları dahil geri kalan her bayt korunur.
 - **Doğrulama:** Yazmadan sonra dosya bayt bayt geri okunur ve tüm tuş/konum değerleri yeniden ayrıştırılarak kontrol edilir. Uyuşmazlık olursa yedek otomatik geri yüklenir.
