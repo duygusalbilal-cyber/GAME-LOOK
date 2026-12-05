@@ -163,6 +163,10 @@ namespace KeyLoop.Core
                     // aynı kontrole ait (ikiz) girdileri tek say
                     var groups = kv.Value.GroupBy(t => OwnerKey(mm, t.Item1)).ToList();
                     if (groups.Count < 2) continue;
+                    // GameLoop'un resmi düzenlerinde aynı tuş farklı oyun durumlarında farklı düğmeye basar
+                    // (ör. 4: el bombası menüsü / ifade). Bağlamsız girdi en fazla birse bu bilinçlidir.
+                    if (groups.Count(g => g.All(t => t.Item1.Switches.Count == 0)) <= 1 && groups.Count(g => g.Any(t => t.Item1.Switches.Count > 0)) >= groups.Count - 1 && groups.Any(g => g.Any(t => t.Item1.Switches.Count > 0)))
+                        continue;
                     int code = kv.Key;
                     var names = groups.Select(g => OwnerName(mm, g.First().Item1)).ToList();
                     var victim = groups.Last().First();

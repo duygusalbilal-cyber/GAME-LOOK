@@ -59,7 +59,7 @@ namespace KeyLoop.UI
         bool suppressGameCombo;
 
         public DashboardPage Dashboard; public KeysPage KeysP; public VisualPage Visual; public ProfilesPage ProfilesP;
-        public DiagnosticsPage Diag; public BackupsPage BackupsP; public RemapPage RemapP; public LogPage LogP;
+        public DiagnosticsPage Diag; public BackupsPage BackupsP; public RemapPage RemapP; public LogPage LogP; public TroubleshootPage Fixer;
 
         public MainForm()
         {
@@ -133,8 +133,9 @@ namespace KeyLoop.UI
 
             // ---------- sayfalar
             Dashboard = new DashboardPage(this); KeysP = new KeysPage(this); Visual = new VisualPage(this); ProfilesP = new ProfilesPage(this);
-            Diag = new DiagnosticsPage(this); BackupsP = new BackupsPage(this); RemapP = new RemapPage(this); LogP = new LogPage(this);
+            Fixer = new TroubleshootPage(this); Diag = new DiagnosticsPage(this); BackupsP = new BackupsPage(this); RemapP = new RemapPage(this); LogP = new LogPage(this);
             AddNav(navHost, "Kontrol Paneli", Theme.Icon('', "⌂"), Dashboard);
+            AddNav(navHost, "Sorun Giderici", Theme.Icon('\uE90F', "✚"), Fixer);
             AddNav(navHost, "Tuş Atamaları", Theme.Icon('', "⌨"), KeysP);
             AddNav(navHost, "Görsel Editör", Theme.Icon('', "◎"), Visual);
             AddNav(navHost, "Profiller", Theme.Icon('', "☰"), ProfilesP);

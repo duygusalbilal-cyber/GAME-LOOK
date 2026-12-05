@@ -109,6 +109,7 @@ namespace KeyLoop.Core
                     if (s.IsLockSlot || s.DriveIndex >= 0) continue;
                     if (s.Code != code) continue;
                     if (e.Type == "RClick" && s.Attr == "AsciiCode") continue; // bakış girdisinin yardımcı tuşu
+                    if (e.Switches.Count > 0 && exceptEntry != null && exceptEntry.Switches.Count > 0) continue; // bağlamsal
                     string with = owner != null ? owner.Name : (e.DisplayName + " [" + s.Label + "]");
                     if (!r.Any(x => x.With == with)) r.Add(new Conflict { Mode = mode, Code = code, With = with, Entry = e });
                 }
