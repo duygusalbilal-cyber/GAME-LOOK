@@ -22,6 +22,9 @@ namespace KeyLoop.Core
         public string DbPath;
         public Dictionary<string, Gl7Sol> Solutions = new Dictionary<string, Gl7Sol>(); // "apk|modeId"
         public Gl7Sol Get(string apk, int modeId) { Gl7Sol s; return Solutions.TryGetValue(apk + "|" + modeId, out s) ? s : null; }
+        /// <summary>"paket|oyunModu" → GameLoop'un sunucudan indirdiği resmi düzenin gövdesi.</summary>
+        public Dictionary<string, string> Official = new Dictionary<string, string>();
+        public string OfficialFor(string apk, int modeId) { var s = Get(apk, modeId); if (s == null) return null; string b; return Official.TryGetValue(s.Pkg + "|" + s.GameMode, out b) ? b : null; }
     }
 
     public sealed class Gl7Sol
@@ -58,7 +61,7 @@ namespace KeyLoop.Core
         {
             var rows = new Dictionary<string, string>();
             using (var db = new SqliteDb(dbPath, false))
-                foreach (var r in db.Query("SELECT key, value0 FROM " + Table + " WHERE key LIKE 'keymap_data.%' OR key LIKE 'keymap_mode.%' OR key LIKE 'lastmodeid.%' OR key LIKE 'offcial_config2.%'", 2))
+                foreach (var r in db.Query("SELECT key, value0 FROM " + Table + " WHERE key LIKE 'keymap_data.%' OR key LIKE 'keymap_mode.%' OR key LIKE 'lastmodeid.%' OR key LIKE 'offcial_config2.%' OR key LIKE 'offcial_keymap_data2.%'", 2))
                     if (r[0] != null) rows[r[0]] = r[1];
             return rows;
         }
@@ -93,6 +96,17 @@ namespace KeyLoop.Core
                 List<Gl7Sol> l;
                 if (!byGroup.TryGetValue(gk, out l)) { byGroup[gk] = l = new List<Gl7Sol>(); groups.Add(new KeyValuePair<string, List<Gl7Sol>>(gk, l)); }
                 l.Add(s);
+            }
+
+            // resmi düzenler: offcial_keymap_data2.<paket>.<oyunModu>.<resmiDüzen> (en kapsamlısı seçilir)
+            var rxOff = new Regex(@"^offcial_keymap_data2\.(.+)\.(\d+)\.(\d+)$");
+            foreach (var kv in rows)
+            {
+                var m = rxOff.Match(kv.Key);
+                if (!m.Success || kv.Value == null || kv.Value.IndexOf("<KeyMapping", StringComparison.Ordinal) < 0) continue;
+                string k = m.Groups[1].Value + "|" + m.Groups[2].Value;
+                string cur;
+                if (!src.Official.TryGetValue(k, out cur) || kv.Value.Length > cur.Length) src.Official[k] = kv.Value;
             }
 
             var sb = new StringBuilder();

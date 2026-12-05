@@ -213,6 +213,30 @@ namespace KeyLoop.Core
                 // GameLoop 7: fare bakışı / ateş girdisinde resmi düzendeki AutoActive="1" eksikse
                 if (doc.IsGl7)
                 {
+                    var off = ((Gl7Source)doc.Source).OfficialFor(apk, modeId);
+                    if (off != null)
+                    {
+                        var offDoc = TvmDocument.FromText("<Item ApkName=\"x\"><KeyMapMode ModeID=\"1\" Name=\"r\">" + off + "</KeyMapMode></Item>");
+                        var om = offDoc.Items[0].Modes[0];
+                        int offCtx = om.Entries.Count(x => x.Switches.Count > 0), myCtx = mode.Entries.Count(x => x.Switches.Count > 0);
+                        bool noScope = !mode.Entries.Any(x => x.KeySlots.Any(s => s.Attr == "AsciiCode" && s.Code == KeyCodes.MouseRight));
+                        if (om.Entries.Count >= 20 && (myCtx * 2 < offCtx || (noScope && om.Entries.Any(x => x.KeySlots.Any(s => s.Code == KeyCodes.MouseRight)))))
+                        {
+                            string offBody = off;
+                            issues.Add(new Issue { Severity = Severity.Error, Category = "Bozuk düzen", ModeName = mname,
+                                Title = "Düzen eksik / bozuk: resmi düzende " + om.Entries.Count + " girdi (" + offCtx + " bağlamlı), bu düzende " + mode.Entries.Count + " girdi (" + myCtx + " bağlamlı)" + (noScope ? ", sağ tık dürbün yok" : ""),
+                                Detail = "GameLoop'un resmi PUBG düzeninde tuşlar oyundaki duruma göre farklı çalışır (koşma, eğilme, dürbün, araç, kapı…). Bu düzende bu bağlam bilgileri eksik; nişan almama, koşmama, sağ tıkın kamerayı çevirmesi ve karakterin istemsiz hareketi bu yüzden olabilir.",
+                                Suggestion = "Bu düzeni GameLoop'un indirdiği resmi düzene sıfırla. (Önce yedek alınır; sonra kendi tuş tercihlerinizi Tuş Atamaları'ndan yeniden yapabilir ya da bir profil uygulayabilirsiniz.)",
+                                FixLabel = "Resmi düzene sıfırla", AutoFixSafe = false,
+                                Fix = d =>
+                                {
+                                    var mm2 = d.FindItem(apk).FindMode(modeId);
+                                    string body = offBody;
+                                    if (!body.EndsWith("\n")) body += d.NewLine;
+                                    d.Apply(new TextEdit(mm2.BodyStart, mm2.BodyEnd - mm2.BodyStart, (body.StartsWith("\r\n") || body.StartsWith("\n") ? "" : d.NewLine) + body));
+                                } });
+                        }
+                    }
                     var mouseIdx = mode.Entries.Where(x => (x.Type == "RClick" || x.Type == "LClick") && x.Get("AutoActive") != "1").Select(x => x.Index).ToList();
                     if (mouseIdx.Count > 0)
                         issues.Add(new Issue { Severity = Severity.Warning, Category = "Fare", ModeName = mname,
