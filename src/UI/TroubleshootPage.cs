@@ -96,6 +96,18 @@ namespace KeyLoop.UI
             };
         }
 
+        /// <summary>Fare bakış (RClick) girdisinde denenebilir bir ayar: mevcut değeri gösterir, "Dene" ile değiştirir.</summary>
+        Check ViewAttr(KeyMapMode mode, string attr, string val, string label, string why)
+        {
+            var e = mode.Entries.FirstOrDefault(x => x.Type == "RClick");
+            if (e == null) return new Check { Ok = true, Text = label + ": fare bakış girdisi yok." };
+            string cur = e.Get(attr) ?? "(yok)";
+            if (cur == val) return new Check { Ok = true, Text = label + " = " + cur + " (denendi)" };
+            string apk = mode.Item.ApkName; int mid = mode.ModeId, idx = e.Index;
+            return new Check { Ok = false, Text = label + " = " + cur + ". Deneme: " + why + " İşe yaramazsa Geri al / Yedekler.",
+                FixLabel = "Dene: " + val, Fix = d => { var x = Editor.Find(d, apk, mid, idx); if (x != null) Editor.SetAttr(d, x, attr, val); } };
+        }
+
         Check Persist()
         {
             var c = Ws.Check;
@@ -122,7 +134,10 @@ namespace KeyLoop.UI
                 Guide = "Dürbün, fare kilitliyken çalışır: önce oyuna tıklayın, sonra fare kilidi tuşuna basın (imleç kaybolmalı). " + hud });
             symptoms.Add(new Symptom { Id = "mousewalk", Title = "Fareyi oynatınca karakter kendi kendine hareket ediyor", Glyph = Theme.Icon('', "⇄"),
                 Sub = "Fare hareketiyle karakter yürüyor, kamera kayıyor.",
-                Run = md => new List<Check> { AutoActive(md), ZeroKey(md), Layout(md), Lock(md) },
+                Run = md => new List<Check> { AutoActive(md), ZeroKey(md), Layout(md), Lock(md),
+                    ViewAttr(md, "MouseResetTime", "3000", "Sanal parmak sıfırlama süresi", "Her sıfırlamada kamera sıçrayabilir; süreyi 3 sn'ye uzatır (az sıçrama)."),
+                    ViewAttr(md, "RawInputOffset", "0.300000", "Sürükleme mesafesi", "Parmağın kenara çarpıp sıfırlanmasını azaltır (0.15 → 0.30)."),
+                    ViewAttr(md, "Raw", "0", "Ham fare girişi", "Ham girişi kapatır; bazı farelerde titremeyi giderir.") },
                 Guide = "Fare kilitliyken kameranın dönmesi normaldir. Karakterin yürümesi normal değildir: yukarıdaki düzeltmelerden sonra GameLoop'u tam ekran yapıp oyuna bir kez tıklayın ve fare kilidi tuşuna basın. Ekran kayıt programları (Bandicam vb.) oyunun önünde açık kalmasın." });
             symptoms.Add(new Symptom { Id = "sprint", Title = "Koşmuyor / zıplamıyor / eğilmiyor", Glyph = Theme.Icon('', "»"),
                 Sub = "Shift, Space veya C oyunda hiçbir şey yapmıyor.",
