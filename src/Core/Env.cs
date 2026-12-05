@@ -223,8 +223,8 @@ namespace KeyLoop.Core
             try
             {
                 var exes = new List<string>();
-                CollectFiles(info.InstallDir, 0, 3, exes, new[] { "AppMarket.exe", "AndroidEmulatorEn.exe", "AndroidEmulatorEx.exe", "AndroidEmulator.exe", "adb.exe" });
-                info.LauncherExe = exes.FirstOrDefault(f => Path.GetFileName(f).Equals("AppMarket.exe", StringComparison.OrdinalIgnoreCase));
+                CollectFiles(info.InstallDir, 0, 3, exes, new[] { "GameLoop.exe", "GameLoopEmulator.exe", "AppMarket.exe", "AndroidEmulatorEn.exe", "AndroidEmulatorEx.exe", "AndroidEmulator.exe", "adb.exe" });
+                info.LauncherExe = exes.FirstOrDefault(f => Path.GetFileName(f).Equals("GameLoop.exe", StringComparison.OrdinalIgnoreCase)) ?? exes.FirstOrDefault(f => Path.GetFileName(f).Equals("AppMarket.exe", StringComparison.OrdinalIgnoreCase));
                 info.AdbExe = exes.FirstOrDefault(f => Path.GetFileName(f).Equals("adb.exe", StringComparison.OrdinalIgnoreCase) && f.IndexOf("\\ui\\", StringComparison.OrdinalIgnoreCase) >= 0)
                               ?? exes.FirstOrDefault(f => Path.GetFileName(f).Equals("adb.exe", StringComparison.OrdinalIgnoreCase));
                 if (info.Version == null)
@@ -236,7 +236,8 @@ namespace KeyLoop.Core
                         info.Version = vi.ProductVersion ?? vi.FileVersion;
                     }
                 }
-                if (exes.Any(f => Path.GetFileName(f).Equals("AndroidEmulatorEx.exe", StringComparison.OrdinalIgnoreCase))) info.Edition = "64 bit motor (AndroidEmulatorEx)";
+                if (exes.Any(f => Path.GetFileName(f).Equals("GameLoopEmulator.exe", StringComparison.OrdinalIgnoreCase))) info.Edition = "GameLoop 7 motoru (GameLoopEmulator)";
+                else if (exes.Any(f => Path.GetFileName(f).Equals("AndroidEmulatorEx.exe", StringComparison.OrdinalIgnoreCase))) info.Edition = "64 bit motor (AndroidEmulatorEx)";
                 else if (exes.Any(f => Path.GetFileName(f).Equals("AndroidEmulatorEn.exe", StringComparison.OrdinalIgnoreCase))) info.Edition = "32 bit motor (AndroidEmulatorEn)";
             }
             catch (Exception ex) { info.Notes.Add("Kurulum klasörü incelenemedi: " + ex.Message); }
@@ -261,6 +262,20 @@ namespace KeyLoop.Core
         /// </summary>
         public static void ProbePubg(EnvInfo info)
         {
+            // GameLoop 7: emülatör penceresinin başlığı açık oyunun adıdır ("PUBG MOBILE")
+            foreach (var p in GameLoopProcesses(false))
+            {
+                try
+                {
+                    var t = p.MainWindowTitle ?? "";
+                    if (t.IndexOf("PUBG", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("BATTLEGROUNDS", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("BGMI", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        info.Pubg = PubgState.Running; info.PubgMethod = "emülatör penceresi: \"" + t + "\"";
+                        return;
+                    }
+                }
+                catch { }
+            }
             if (info.AdbExe != null && File.Exists(info.AdbExe))
             {
                 string serial = "127.0.0.1:5555";

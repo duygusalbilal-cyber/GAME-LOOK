@@ -64,7 +64,7 @@ namespace KeyLoop.UI
             info.Controls.Add(infoText); info.Controls.Add(fileCombo);
             scroll.Controls.Add(info);
 
-            modes = new Card("Çözünürlük modları");
+            modes = new Card("Modlar / tuş düzenleri");
             modesText = Theme.Label("", Theme.Body, Theme.Muted); modesText.Location = new Point(16, 44);
             modes.Controls.Add(modesText);
             scroll.Controls.Add(modes);
