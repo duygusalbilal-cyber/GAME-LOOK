@@ -34,7 +34,7 @@ namespace KeyLoop.UI
             var left = new Panel { Dock = DockStyle.Left, Width = 330, BackColor = Theme.Bg, Padding = new Padding(0, 0, 14, 0) };
             var quick = new FlatButton("Tek tıkla onar", ButtonKind.Primary, Theme.Icon('', "✓")) { Dock = DockStyle.Top, Height = 46 };
             quick.Click += (s, e) => QuickRepair();
-            var note = Theme.Label("Bilinen tüm düzen hatalarını (eksik/bozuk düzen, fare ayarı, boş tuş) düzeltip GameLoop'a uygular. Önce yedek alınır.", Theme.Small, Theme.Muted);
+            var note = Theme.Label("Bilinen tüm düzen hatalarını (eksik/bozuk düzen, ham fare girişi, fare ayarı, boş tuş) düzeltip GameLoop'a uygular. Önce yedek alınır.", Theme.Small, Theme.Muted);
             note.Dock = DockStyle.Top; note.AutoSize = false; note.Height = 46; note.Padding = new Padding(2, 6, 2, 0);
             list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Theme.Bg, Padding = new Padding(0, 8, 0, 0) };
             left.Controls.Add(list); left.Controls.Add(note); left.Controls.Add(quick);
@@ -65,7 +65,8 @@ namespace KeyLoop.UI
         }
 
         Check Layout(KeyMapMode mode) { return FromIssue(mode, i => i.Category == "Bozuk düzen", "Düzen eksiksiz: tuşlar oyundaki duruma göre çalışacak bağlam bilgilerine sahip."); }
-        Check AutoActive(KeyMapMode mode) { return FromIssue(mode, i => i.Category == "Fare", "Fare bakışı / ateş ayarları resmi düzenle uyumlu."); }
+        Check AutoActive(KeyMapMode mode) { return FromIssue(mode, i => i.Category == "Fare" && i.Title.StartsWith("Fare bakışı"), "Fare bakışı / ateş ayarları resmi düzenle uyumlu."); }
+        Check RawInput(KeyMapMode mode) { return FromIssue(mode, i => i.Title.StartsWith("Ham fare girişi"), "Ham fare girişi kapalı (fare kilitliyken joystick'le çakışmaz)."); }
         Check ZeroKey(KeyMapMode mode) { return FromIssue(mode, i => i.Title.StartsWith("Tuşu olmayan"), "Tuşu boş dokunma noktası yok."); }
 
         Check Action(KeyMapMode mode, string id, string label)
@@ -134,10 +135,10 @@ namespace KeyLoop.UI
                 Guide = "Dürbün, fare kilitliyken çalışır: önce oyuna tıklayın, sonra fare kilidi tuşuna basın (imleç kaybolmalı). " + hud });
             symptoms.Add(new Symptom { Id = "mousewalk", Title = "Fareyi oynatınca karakter kendi kendine hareket ediyor", Glyph = Theme.Icon('', "⇄"),
                 Sub = "Fare hareketiyle karakter yürüyor, kamera kayıyor.",
-                Run = md => new List<Check> { AutoActive(md), ZeroKey(md), Layout(md), Lock(md),
+                Run = md => new List<Check> { RawInput(md), AutoActive(md), ZeroKey(md), Layout(md), Lock(md),
                     ViewAttr(md, "MouseResetTime", "3000", "Sanal parmak sıfırlama süresi", "Her sıfırlamada kamera sıçrayabilir; süreyi 3 sn'ye uzatır (az sıçrama)."),
                     ViewAttr(md, "RawInputOffset", "0.300000", "Sürükleme mesafesi", "Parmağın kenara çarpıp sıfırlanmasını azaltır (0.15 → 0.30)."),
-                    ViewAttr(md, "Raw", "0", "Ham fare girişi", "Ham girişi kapatır; bazı farelerde titremeyi giderir.") },
+                    },
                 Guide = "Fare kilitliyken kameranın dönmesi normaldir. Karakterin yürümesi normal değildir: yukarıdaki düzeltmelerden sonra GameLoop'u tam ekran yapıp oyuna bir kez tıklayın ve fare kilidi tuşuna basın. Ekran kayıt programları (Bandicam vb.) oyunun önünde açık kalmasın." });
             symptoms.Add(new Symptom { Id = "sprint", Title = "Koşmuyor / zıplamıyor / eğilmiyor", Glyph = Theme.Icon('', "»"),
                 Sub = "Shift, Space veya C oyunda hiçbir şey yapmıyor.",
@@ -151,7 +152,7 @@ namespace KeyLoop.UI
                         "Kilit tuşu \"~\" (kod 192) Türkçe Q klavyede 1'in solundaki \" é tuşudur; klavye düzeniniz farklıysa bu tuş başka yerde olabilir. En kolayı: yukarıdan \"Kilit tuşunu değiştir\" ile F8 gibi kesin bildiğiniz bir tuş seçip GameLoop'a uygulayın." });
             symptoms.Add(new Symptom { Id = "wasd", Title = "WASD ile yürümüyor", Glyph = Theme.Icon('', "⌨"),
                 Sub = "Karakter W A S D'ye tepki vermiyor.",
-                Run = md => new List<Check> { Action(md, "move", "Hareket (WASD)"), Layout(md) },
+                Run = md => new List<Check> { RawInput(md), Action(md, "move", "Hareket (WASD)"), Layout(md) },
                 Guide = "Klavye büyük olasılıkla başka bir pencereye yazıyor: oyun ekranına bir kez tıklayın. GameLoop'u tam ekran kullanın; önünde başka pencere (kayıt programı, tarayıcı) olmasın." });
             symptoms.Add(new Symptom { Id = "lost", Title = "Ayarlarım kayboluyor / eski haline dönüyor", Glyph = Theme.Icon('', "↺"),
                 Sub = "GameLoop'u açıp kapatınca değişiklikler gidiyor.",
