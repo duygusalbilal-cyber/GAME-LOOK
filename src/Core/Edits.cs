@@ -143,12 +143,18 @@ namespace KeyLoop.Core
         /// <summary>Joystick (CrossKey) / serbest bakış (KeyMove) gibi alanlı kontrollerin boyutu: Offset.</summary>
         public static bool HasSize(MapEntry e)
         {
-            return (e.Type == "CrossKey" || e.Type == "KeyMove") && e.GetDouble("Offset").HasValue;
+            return (e.Type == "CrossKey" || e.Type == "KeyMove") && (e.GetDouble("Offset").HasValue || e.GetDouble("MoveRange").HasValue);
         }
 
         public static void SetSize(TvmDocument doc, MapEntry e, double offset)
         {
             if (!HasSize(e)) throw new InvalidOperationException("Bu kontrol türünün GameLoop'ta ayarlanabilir bir boyutu yok.");
+            if (!e.Has("Offset") && e.Has("MoveRange"))
+            {
+                // GameLoop 7 biçimi: hareket mesafesi piksel benzeri birimle (MoveRange)
+                doc.Apply(e.SetEdit("MoveRange", Fmt.Num(Math.Max(5, Math.Min(300, offset)))));
+                return;
+            }
             offset = Math.Max(0.005, Math.Min(0.5, offset));
             doc.Apply(e.SetEdit("Offset", Fmt.Num(offset)));
         }

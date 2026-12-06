@@ -610,13 +610,16 @@ namespace KeyLoop.UI
             if (Editor.HasSize(en))
             {
                 var ls = Theme.Label("Boyut (joystick / alan yarıçapı)", Theme.Small, Theme.Muted); ls.Location = new Point(16, y); add(ls); y += 18;
-                double cur = en.GetDouble("Offset") ?? 0.07;
-                var tb = new TrackBar { Minimum = 5, Maximum = 300, TickStyle = TickStyle.None, Value = Math.Max(5, Math.Min(300, (int)Math.Round(cur * 1000))), Location = new Point(10, y), Width = 210, BackColor = Theme.Panel };
-                var val = Theme.Label(cur.ToString("0.000"), Theme.Bold); val.Location = new Point(226, y + 4); add(tb); add(val);
-                tb.Scroll += (s, e) => val.Text = (tb.Value / 1000.0).ToString("0.000");
+                bool mr = !en.Has("Offset") && en.Has("MoveRange");
+                double scale = mr ? 1.0 : 1000.0;
+                double cur = mr ? (en.GetDouble("MoveRange") ?? 50) : (en.GetDouble("Offset") ?? 0.07);
+                var tb = new TrackBar { Minimum = 5, Maximum = 300, TickStyle = TickStyle.None, Value = Math.Max(5, Math.Min(300, (int)Math.Round(cur * scale))), Location = new Point(10, y), Width = 210, BackColor = Theme.Panel };
+                string fmt = mr ? "0" : "0.000";
+                var val = Theme.Label(cur.ToString(fmt), Theme.Bold); val.Location = new Point(226, y + 4); add(tb); add(val);
+                tb.Scroll += (s, e) => val.Text = (tb.Value / scale).ToString(fmt);
                 tb.MouseUp += (s, e) =>
                 {
-                    double v = tb.Value / 1000.0;
+                    double v = tb.Value / scale;
                     if (Math.Abs(v - cur) < 1e-6) return;
                     string apk = en.Mode.Item.ApkName; int mid = en.Mode.ModeId, idx = en.Index;
                     Ws.Mutate(en.DisplayName + " boyutu → " + v.ToString("0.000"), d => Editor.SetSize(d, Editor.Find(d, apk, mid, idx), v));
