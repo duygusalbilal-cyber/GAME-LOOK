@@ -235,6 +235,20 @@ namespace KeyLoop.Core
                     {
                         var offDoc = TvmDocument.FromText("<Item ApkName=\"x\"><KeyMapMode ModeID=\"1\" Name=\"r\">" + off + "</KeyMapMode></Item>");
                         var om = offDoc.Items[0].Modes[0];
+                        // WASD joystick: resmi konum / boyut (PUBG varsayılan düğme düzeniyle eşleşir)
+                        var oc = om.Entries.FirstOrDefault(x => x.Type == "CrossKey");
+                        var mc = mode.Entries.FirstOrDefault(x => x.Type == "CrossKey");
+                        if (oc != null && mc != null && (Math.Abs(oc.X - mc.X) > 0.01 || Math.Abs(oc.Y - mc.Y) > 0.01 || (oc.Has("Offset") && !mc.Has("Offset"))))
+                        {
+                            string ocText = offDoc.Text.Substring(oc.Start, oc.End - oc.Start);
+                            int mcIdx = mc.Index;
+                            issues.Add(new Issue { Severity = Severity.Warning, Category = "Hareket", ModeName = mname,
+                                Title = "WASD joystick resmi konumda değil (" + mc.X.ToString("0.000") + ", " + mc.Y.ToString("0.000") + " → " + oc.X.ToString("0.000") + ", " + oc.Y.ToString("0.000") + ")",
+                                Detail = "W'ye basınca GameLoop bu noktadan sanal parmak sürükler. Nokta oyundaki joystick'in dışına düşerse W karakteri yürütmek yerine kamerayı çevirir. PUBG'nin varsayılan düğme düzeninde joystick resmi konumdadır.",
+                                Suggestion = "WASD'yi GameLoop'un resmi konum ve boyutuna getir (PUBG Ayarlar → Kontroller → Sıfırla ile birlikte).",
+                                FixLabel = "WASD'yi resmi yere al", AutoFixSafe = true,
+                                Fix = d => { var x = Editor.Find(d, apk, modeId, mcIdx); if (x != null && x.Type == "CrossKey") d.Apply(new TextEdit(x.Start, x.End - x.Start, ocText)); } });
+                        }
                         int offCtx = om.Entries.Count(x => x.Switches.Count > 0), myCtx = mode.Entries.Count(x => x.Switches.Count > 0);
                         bool noScope = !mode.Entries.Any(x => x.KeySlots.Any(s => s.Attr == "AsciiCode" && s.Code == KeyCodes.MouseRight));
                         if (om.Entries.Count >= 20 && (myCtx * 2 < offCtx || (noScope && om.Entries.Any(x => x.KeySlots.Any(s => s.Code == KeyCodes.MouseRight)))))

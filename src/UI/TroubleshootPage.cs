@@ -145,7 +145,7 @@ namespace KeyLoop.UI
                 Guide = "Dürbün, fare kilitliyken çalışır: önce oyuna tıklayın, sonra fare kilidi tuşuna basın (imleç kaybolmalı). " + hud });
             symptoms.Add(new Symptom { Id = "mousewalk", Title = "Fareyi oynatınca karakter kendi kendine hareket ediyor", Glyph = Theme.Icon('', "⇄"),
                 Sub = "Fare hareketiyle karakter yürüyor, kamera kayıyor.",
-                Run = md => new List<Check> { RawInput(md), AutoActive(md), ZeroKey(md), Layout(md), Lock(md),
+                Run = md => new List<Check> { RawInput(md), FromIssue(md, i => i.Title.StartsWith("WASD joystick"), "WASD joystick resmi konumda."), AutoActive(md), ZeroKey(md), Layout(md), Lock(md),
                     ViewAttr(md, "MouseResetTime", "3000", "Sanal parmak sıfırlama süresi", "Her sıfırlamada kamera sıçrayabilir; süreyi 3 sn'ye uzatır (az sıçrama)."),
                     ViewAttr(md, "RawInputOffset", "0.300000", "Sürükleme mesafesi", "Parmağın kenara çarpıp sıfırlanmasını azaltır (0.15 → 0.30)."),
                     },
@@ -162,7 +162,7 @@ namespace KeyLoop.UI
                         "Kilit tuşu \"~\" (kod 192) Türkçe Q klavyede 1'in solundaki \" é tuşudur; klavye düzeniniz farklıysa bu tuş başka yerde olabilir. En kolayı: yukarıdan \"Kilit tuşunu değiştir\" ile F8 gibi kesin bildiğiniz bir tuş seçip GameLoop'a uygulayın." });
             symptoms.Add(new Symptom { Id = "wasd", Title = "WASD ile yürümüyor", Glyph = Theme.Icon('', "⌨"),
                 Sub = "Karakter W A S D'ye tepki vermiyor.",
-                Run = md => new List<Check> { RawInput(md), Action(md, "move", "Hareket (WASD)"), Layout(md) },
+                Run = md => new List<Check> { RawInput(md), FromIssue(md, i => i.Title.StartsWith("WASD joystick"), "WASD joystick resmi konumda."), Action(md, "move", "Hareket (WASD)"), Layout(md) },
                 Guide = "Klavye büyük olasılıkla başka bir pencereye yazıyor: oyun ekranına bir kez tıklayın. GameLoop'u tam ekran kullanın; önünde başka pencere (kayıt programı, tarayıcı) olmasın." });
             symptoms.Add(new Symptom { Id = "lost", Title = "Ayarlarım kayboluyor / eski haline dönüyor", Glyph = Theme.Icon('', "↺"),
                 Sub = "GameLoop'u açıp kapatınca değişiklikler gidiyor.",
@@ -280,7 +280,7 @@ namespace KeyLoop.UI
             var mode = ActiveMode;
             if (mode == null) { MessageDialog.Error(Main, "Dosya yok", "Önce GameLoop tuşları yüklenmeli."); return; }
             var iss = Diagnostics.Analyze(Ws.Doc, Ws.Apk, Main.MakeDiagContext()).Where(i => i.ModeName == mode.DisplayName && i.Fix != null &&
-                (i.Category == "Bozuk düzen" || i.Category == "Fare" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat" || (i.AutoFixSafe && i.Category != "Çözünürlük"))).ToList();
+                (i.Category == "Bozuk düzen" || i.Category == "Fare" || i.Category == "Hareket" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat" || (i.AutoFixSafe && i.Category != "Çözünürlük"))).ToList();
             // düzen sıfırlanacaksa diğer düzeltmeler gereksiz (sıfırlama sonrası yeniden analiz edilir)
             var reset = iss.FirstOrDefault(i => i.Category == "Bozuk düzen");
             bool rawOff = mode.Entries.Any(x => x.Type == "RClick" && x.Get("Raw") == "0");
@@ -302,7 +302,7 @@ namespace KeyLoop.UI
                     if (rc != null) Editor.SetAttr(d, rc, "Raw", "1");
                     // sıfırlamadan sonra kalan fare / boş tuş sorunlarını yeniden hesaplayıp düzelt
                     foreach (var i in Diagnostics.Analyze(d, apk, new DiagContext()).Where(i => i.ModeName == d.FindItem(apk).FindMode(mid).DisplayName && i.Fix != null &&
-                             (i.Category == "Fare" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat")).ToList())
+                             (i.Category == "Fare" || i.Category == "Hareket" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat")).ToList())
                     { try { i.Fix(d); } catch { } }
                 });
             }
