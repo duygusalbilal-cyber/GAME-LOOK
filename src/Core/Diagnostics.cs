@@ -263,7 +263,7 @@ namespace KeyLoop.Core
                             FixLabel = "Resmi değere döndür", AutoFixSafe = false,
                             Fix = d => { foreach (var ix in mouseIdx) { var x = Editor.Find(d, apk, modeId, ix); if (x != null) Editor.SetAttr(d, x, "AutoActive", "1"); } } });
                     var rawIdx = mode.Entries.Where(x => x.Type == "RClick" && x.Get("Raw") == "1").Select(x => x.Index).ToList();
-                    if (rawIdx.Count > 0)
+                    if (false && rawIdx.Count > 0) // devre dışı: Raw=0 fare kilitliyken bakışı bozuyor (gerçek kurulumda doğrulandı)
                         issues.Add(new Issue { Severity = Severity.Warning, Category = "Fare", ModeName = mname,
                             Title = "Ham fare girişi (Raw input) açık",
                             Detail = "Fare kilitliyken GameLoop kamera için ekranda sürekli bir sanal parmak tutar; ham giriş açıkken bu parmak hareket joystick'iyle çakışabilir: W'ye basınca karakter yürümek yerine kamera döner, karakter kendi kendine hareket eder. Kapatmak bu sorunu gerçek bir kurulumda çözdü.",

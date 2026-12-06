@@ -34,7 +34,7 @@ namespace KeyLoop.UI
             var left = new Panel { Dock = DockStyle.Left, Width = 330, BackColor = Theme.Bg, Padding = new Padding(0, 0, 14, 0) };
             var quick = new FlatButton("Tek tıkla onar", ButtonKind.Primary, Theme.Icon('', "✓")) { Dock = DockStyle.Top, Height = 46 };
             quick.Click += (s, e) => QuickRepair();
-            var note = Theme.Label("Bilinen tüm düzen hatalarını (eksik/bozuk düzen, ham fare girişi, fare ayarı, boş tuş) düzeltip GameLoop'a uygular. Önce yedek alınır.", Theme.Small, Theme.Muted);
+            var note = Theme.Label("Bilinen tüm düzen hatalarını (eksik/bozuk düzen, fare ayarı, boş tuş) düzeltip GameLoop'a uygular. Önce yedek alınır.", Theme.Small, Theme.Muted);
             note.Dock = DockStyle.Top; note.AutoSize = false; note.Height = 46; note.Padding = new Padding(2, 6, 2, 0);
             list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Theme.Bg, Padding = new Padding(0, 8, 0, 0) };
             left.Controls.Add(list); left.Controls.Add(note); left.Controls.Add(quick);
@@ -66,7 +66,17 @@ namespace KeyLoop.UI
 
         Check Layout(KeyMapMode mode) { return FromIssue(mode, i => i.Category == "Bozuk düzen", "Düzen eksiksiz: tuşlar oyundaki duruma göre çalışacak bağlam bilgilerine sahip."); }
         Check AutoActive(KeyMapMode mode) { return FromIssue(mode, i => i.Category == "Fare" && i.Title.StartsWith("Fare bakışı"), "Fare bakışı / ateş ayarları resmi düzenle uyumlu."); }
-        Check RawInput(KeyMapMode mode) { return FromIssue(mode, i => i.Title.StartsWith("Ham fare girişi"), "Ham fare girişi kapalı (fare kilitliyken joystick'le çakışmaz)."); }
+        /// <summary>Ham fare girişi: iki yönlü. Açık (1) = fare kilitliyken bakış çalışır (önerilen, resmi değer).</summary>
+        Check RawInput(KeyMapMode mode)
+        {
+            var e = mode.Entries.FirstOrDefault(x => x.Type == "RClick");
+            if (e == null) return new Check { Ok = true, Text = "Fare bakış girdisi yok." };
+            bool on = e.Get("Raw") != "0";
+            string apk = mode.Item.ApkName; int mid = mode.ModeId, idx = e.Index;
+            if (on) return new Check { Ok = true, Text = "Ham fare girişi açık (resmi değer). Fare kilitliyken kamerayı bu ayar çevirir; kapatmayın." };
+            return new Check { Ok = false, Text = "Ham fare girişi KAPALI: fare kilitliyken kamera sağa sola dönmez. Resmi değere (açık) döndürün.",
+                FixLabel = "Ham girişi aç", Fix = d => { var x = Editor.Find(d, apk, mid, idx); if (x != null) Editor.SetAttr(d, x, "Raw", "1"); } };
+        }
         Check ZeroKey(KeyMapMode mode) { return FromIssue(mode, i => i.Title.StartsWith("Tuşu olmayan"), "Tuşu boş dokunma noktası yok."); }
 
         Check Action(KeyMapMode mode, string id, string label)
@@ -273,12 +283,13 @@ namespace KeyLoop.UI
                 (i.Category == "Bozuk düzen" || i.Category == "Fare" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat" || (i.AutoFixSafe && i.Category != "Çözünürlük"))).ToList();
             // düzen sıfırlanacaksa diğer düzeltmeler gereksiz (sıfırlama sonrası yeniden analiz edilir)
             var reset = iss.FirstOrDefault(i => i.Category == "Bozuk düzen");
-            if (iss.Count == 0)
+            bool rawOff = mode.Entries.Any(x => x.Type == "RClick" && x.Get("Raw") == "0");
+            if (iss.Count == 0 && !rawOff)
             {
                 MessageDialog.Info(Main, "Onarılacak bir şey yok", "\"" + mode.DisplayName + "\" düzeninde otomatik düzeltilebilecek bir sorun bulunmadı.\n\nSorun sürüyorsa soldan belirtiyi seçin; özellikle PUBG'nin kendi kontrol düzeninin varsayılan olup olmadığını kontrol edin.");
                 return;
             }
-            string what = string.Join("\n", (reset != null ? new[] { reset } : iss.ToArray()).Select(i => "• " + i.Title + (i.FixLabel != null ? "  →  " + i.FixLabel : "")));
+            string what = string.Join("\n", (reset != null ? new[] { reset } : iss.ToArray()).Select(i => "• " + i.Title + (i.FixLabel != null ? "  →  " + i.FixLabel : ""))) + (rawOff ? "\n• Ham fare girişi kapalı  →  aç (fareyle bakış için gerekli)" : "");
             if (!MessageDialog.Confirm(Main, "Tek tıkla onar", "\"" + mode.DisplayName + "\" düzeninde şu düzeltmeler yapılıp GameLoop'a uygulanacak (önce yedek alınır):", "Onar ve uygula", "Vazgeç", DialogIcon.Question, what +
                 (reset != null ? "\n\nNot: Düzen resmi düzene sıfırlanacağı için bu düzende yaptığınız tuş değişiklikleri de varsayılana döner." : ""))) return;
             string apk = Ws.Apk; int mid = mode.ModeId;
@@ -287,6 +298,8 @@ namespace KeyLoop.UI
                 Ws.Mutate("Tek tıkla onarım: " + mode.DisplayName, d =>
                 {
                     if (reset != null) reset.Fix(d);
+                    var rc = d.FindItem(apk).FindMode(mid).Entries.FirstOrDefault(x => x.Type == "RClick" && x.Get("Raw") == "0");
+                    if (rc != null) Editor.SetAttr(d, rc, "Raw", "1");
                     // sıfırlamadan sonra kalan fare / boş tuş sorunlarını yeniden hesaplayıp düzelt
                     foreach (var i in Diagnostics.Analyze(d, apk, new DiagContext()).Where(i => i.ModeName == d.FindItem(apk).FindMode(mid).DisplayName && i.Fix != null &&
                              (i.Category == "Fare" || i.Title.StartsWith("Tuşu olmayan") || i.Category == "Koordinat")).ToList())
