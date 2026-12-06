@@ -160,6 +160,15 @@ namespace KeyLoop.UI
                     AutoActive(md) },
                 Guide = "1) Oyun ekranına bir kez sol tıklayın (klavye oyuna geçsin).  2) Fare kilidi tuşuna bir kez basıp bırakın — imleç kaybolur; tekrar basınca geri gelir.  " +
                         "Kilit tuşu \"~\" (kod 192) Türkçe Q klavyede 1'in solundaki \" é tuşudur; klavye düzeniniz farklıysa bu tuş başka yerde olabilir. En kolayı: yukarıdan \"Kilit tuşunu değiştir\" ile F8 gibi kesin bildiğiniz bir tuş seçip GameLoop'a uygulayın." });
+            symptoms.Add(new Symptom { Id = "web", Title = "Hâlâ olmuyor: bilinen GameLoop çözümleri", Glyph = Theme.Icon('\uE721', "?"),
+                Sub = "İnternette bu sorunlar için önerilen, GameLoop'un kendi ayarlarıyla yapılan çözümler (sırayla deneyin).",
+                Run = md => new List<Check> { Layout(md), RawInput(md), FromIssue(md, i => i.Title.StartsWith("WASD joystick"), "WASD joystick resmi konumda."), Persist() },
+                Guide =
+                    "1) FAREYİ PENCEREYE KİLİTLE: GameLoop Ayarlar → Klavye → \"Oyun çalışırken fareyi pencerede kilitle\" seçeneğini açın. Fare pencereden kaçarsa kilit bozulur, fare parmak gibi davranıp joystick'i oynatır.\n\n" +
+                    "2) JOYSTICK'İ YENİDEN KOY VE KALİBRE ET: Kamera kendi kendine kayıyorsa joystick'in merkezi kaymıştır. GameLoop tuş editöründe WASD kontrolünü silin, yenisini oyundaki joystick'in tam ortasına koyun; kalibrasyon seçeneği varsa nötr merkezi ayarlayın; Kaydet.\n\n" +
+                    "3) GAMELOOP DÜZENİNİ SIFIRLA: GameLoop tuş panelinde PUBG için Varsayılan / Sıfırla seçeneğini seçin, kaydedin ve oyunu yeniden başlatın. Bozuk veya uyumsuz akıllı düzen, kameranın fareyi doğru yakalamasını engelleyebilir.\n\n" +
+                    "4) AKILLI DÜZEN ÜZERİNE YAZIYORSA: Tuş atama modunu Akıllı (Smart) yerine Özel (Custom) yapın; GameLoop düzeninizi otomatik değiştirmeyi bırakır.\n\n" +
+                    "Her adımdan sonra Eğitim Alanı'nda deneyin: fareyle tam dönüş, sağ tık dürbün, W A S D, C, Z, R." });
             symptoms.Add(new Symptom { Id = "wasd", Title = "WASD ile yürümüyor", Glyph = Theme.Icon('', "⌨"),
                 Sub = "Karakter W A S D'ye tepki vermiyor.",
                 Run = md => new List<Check> { RawInput(md), FromIssue(md, i => i.Title.StartsWith("WASD joystick"), "WASD joystick resmi konumda."), Action(md, "move", "Hareket (WASD)"), Layout(md) },
